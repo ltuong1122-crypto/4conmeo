@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Luyện Phát Âm Tiếng Trung</title>
+    <style>
+        :root {
+            --primary-color: #ff4757;
+            --secondary-color: #2ed573;
+            --bg-color: #f1f2f6;
+            --card-color: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            background-color: var(--card-color);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .score-board {
+            background: #ffa502;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .word-image {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 5px solid #eccc68;
+            margin: 15px auto;
+            display: block;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .word-image:hover {
+            transform: scale(1.05);
+        }
+
+        .chinese-word {
+            font-size: 3.5rem;
+            color: #2f3542;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        .pinyin {
+            font-size: 1.5rem;
+            color: #747d8c;
+            margin-bottom: 5px;
+        }
+
+        .meaning {
+            font-size: 1.2rem;
+            color: #57606f;
+            font-style: italic;
+            margin-bottom: 25px;
+        }
+
+        .btn-mic {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            font-size: 2rem;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .btn-mic:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(255, 71, 87, 0.6);
+        }
+
+        .btn-mic:active {
+            transform: translateY(1px);
+        }
+
+        .btn-mic.recording {
+            background-color: #ff6b81;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 71, 87, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(255, 71, 87, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); }
+        }
+
+        .result-box {
+            margin-top: 25px;
+            min-height: 80px;
+            padding: 15px;
+            border-radius: 10px;
+            background-color: #f8f9fa;
+            border: 2px dashed #ced4da;
+        }
+
+        .status-text {
+            font-size: 1rem;
+            color: #a4b0be;
+            margin-bottom: 5px;
+        }
+
+        .feedback {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .success { color: var(--secondary-color); }
+        .error { color: var(--primary-color); }
+
+        .suggestion {
+            font-size: 0.95rem;
+            color: #57606f;
+            margin-top: 5px;
+            background: #ffeaa7;
+            padding: 5px;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .btn-next {
+            margin-top: 15px;
+            background-color: #2f3542;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1rem;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="header">
+        <h2 style="margin:0; color:#2f3542;">Bé Học Tiếng Trung</h2>
+        <div class="score-board">Điểm: <span id="score">0</span></div>
+    </div>
+
+    <img id="word-img" class="word-image" src="" alt="Hình minh họa">
+    
+    <div id="chinese" class="chinese-word">苹果</div>
+    <div id="pinyin" class="pinyin">píngguǒ</div>
+    <div id="meaning" class="meaning">(Quả táo)</div>
+
+    <button id="mic-btn" class="btn-mic">🎤</button>
+    
+    <div class="result-box">
+        <div id="status" class="status-text">Nhấn micro và đọc to từ trên</div>
+        <div id="feedback" class="feedback"></div>
+        <div id="suggestion" class="suggestion"></div>
+    </div>
+
+    <button id="next-btn" class="btn-next">Từ tiếp theo ➡️</button>
+</div>
+
+<script>
+    // Danh sách từ vựng mẫu (Có hình ảnh minh họa sinh động từ Unsplash)
+    const wordList = [
+        {
+            word: "苹果",
+            pinyin: "píngguǒ",
+            meaning: "Quả táo",
+            img: "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=400"
+        },
+        {
+            word: "猫",
+            pinyin: "māo",
+            meaning: "Con mèo",
+            img: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400"
+        },
+        {
+            word: "香蕉",
+            pinyin: "xiāngjiāo",
+            meaning: "Quả chuối",
+            img: "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=400"
+        },
+        {
+            word: "狗",
+            pinyin: "gǒu",
+            meaning: "Con chó",
+            img: "https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400"
+        },
+        {
+            word: "太阳",
+            pinyin: "tàiyáng",
+            meaning: "Mặt trời",
+            img: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=400"
+        }
+    ];
+
+    let currentIndex = 0;
+    let score = 0;
+
+    // Lấy các phần tử DOM
+    const wordImg = document.getElementById('word-img');
+    const chineseEl = document.getElementById('chinese');
+    const pinyinEl = document.getElementById('pinyin');
+    const meaningEl = document.getElementById('meaning');
+    const micBtn = document.getElementById('mic-btn');
+    const statusEl = document.getElementById('status');
+    const feedbackEl = document.getElementById('feedback');
+    const suggestionEl = document.getElementById('suggestion');
+    const nextBtn = document.getElementById('next-btn');
+    const scoreEl = document.getElementById('score');
+
+    // Khởi tạo Speech Recognition (Web Speech API)
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'zh-CN'; // Thiết lập nhận diện tiếng Trung Quốc đại lục
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+    } else {
+        alert("Trình duyệt của bạn không hỗ trợ nhận diện giọng nói. Hãy thử Google Chrome trên máy tính!");
+    }
+
+    // Hàm hiển thị từ vựng hiện tại
+    function loadWord() {
+        const currentData = wordList[currentIndex];
+        wordImg.src = currentData.img;
+        chineseEl.textContent = currentData.word;
+        pinyinEl.textContent = currentData.pinyin;
+        meaningEl.textContent = `(${currentData.meaning})`;
+        
+        // Reset trạng thái hiển thị
+        feedbackEl.textContent = '';
+        suggestionEl.style.display = 'none';
+        statusEl.textContent = 'Nhấn micro và đọc to từ trên';
+        nextBtn.style.display = 'none';
+        micBtn.disabled = false;
+    }
+
+    // Xử lý sự kiện khi bấm nút Mic
+    micBtn.addEventListener('click', () => {
+        if (!recognition) return;
+        
+        recognition.start();
+        micBtn.classList.add('recording');
+        statusEl.textContent = 'Đang lắng nghe... Hãy nói đi!';
+        feedbackEl.textContent = '';
+        suggestionEl.style.display = 'none';
+    });
+
+    // Khi có kết quả trả về từ API nhận diện
+    if (recognition) {
+        recognition.onresult = (event) => {
+            micBtn.classList.remove('recording');
+            const resultText = event.results[0][0].transcript.trim();
+            const targetText = wordList[currentIndex].word;
+
+            statusEl.textContent = `Bạn đã nói: "${resultText}"`;
+
+            // Kiểm tra kết quả chuẩn xác
+            if (resultText === targetText) {
+                feedbackEl.innerHTML = '<span class="success">🎉 Chính xác! 100 điểm!</span>';
+                score += 100;
+                scoreEl.textContent = score;
+                nextBtn.style.display = 'inline-block';
+                micBtn.disabled = true;
+                // Phát âm thanh chúc mừng nhẹ (nếu muốn)
+            } else {
+                feedbackEl.innerHTML = '<span class="error">❌ Chưa chính xác rồi!</span>';
+                
+                // Thuật toán sửa lỗi phát âm cơ bản (So sánh ký tự)
+                let correctionTips = `Gợi ý: Bạn phát âm ra chữ "${resultText}". Hãy chú ý bật hơi hoặc thanh điệu của từ "${targetText}".`;
+                
+                suggestionEl.textContent = correctionTips;
+                suggestionEl.style.display = 'block';
+                nextBtn.style.display = 'inline-block'; // Vẫn cho phép qua bài nếu nản chí
+            }
+        };
+
+        recognition.onspeechend = () => {
+            recognition.stop();
+            micBtn.classList.remove('recording');
+        };
+
+        recognition.onerror = (event) => {
+            micBtn.classList.remove('recording');
+            statusEl.textContent = 'Không nghe rõ, vui lòng thử lại!';
+            console.error(event.error);
+        };
+    }
+
+    // Nút chuyển từ tiếp theo
+    nextBtn.addEventListener('click', () => {
+        currentIndex = (currentIndex + 1) % wordList.length;
+        loadWord();
+    });
+
+    // Tải từ đầu tiên khi vào trang
+    window.onload = loadWord;
+</script>
+
+</body>
+</html>
